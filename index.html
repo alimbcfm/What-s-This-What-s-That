@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What's This? What's That? - تصميم الأستاذ علي عسيري</title>
+  <style>
+    :root {
+      --bar-h: 58px;
+      --bg-dark: #071329;
+      --gold: #facc15;
+      --blue-pill: linear-gradient(180deg, #0284c7, #0369a1);
+      --green-pill: linear-gradient(180deg, #22c55e, #15803d);
+      --red-pill: linear-gradient(180deg, #ef4444, #b91c1c);
+      --amber-pill: linear-gradient(180deg, #f59e0b, #d97706);
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg-dark); color: #fff; height: 100dvh; display: flex; flex-direction: column; }
+
+    .top-bar { height: var(--bar-h); min-height: var(--bar-h); width: 100%; background: linear-gradient(180deg, #e2e8f0, #cbd5e1); border-bottom: 3px solid #0284c7; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 60; flex-shrink: 0; }
+    .brand-btn {
+      background: linear-gradient(180deg, #0f172a, #020617);
+      color: #fde047;
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: 6px 20px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+      cursor: default;
+      white-space: nowrap;
+    }
+    .title-pill { background: var(--blue-pill); color: #fff; border: 2px solid #0f172a; border-radius: 999px; padding: 5px 20px; font-size: 1.05rem; font-weight: 800; cursor: pointer; white-space: nowrap; direction: ltr; }
+    .mode-btns { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .mode-pill { color: #fff; border: 2px solid #0f172a; border-radius: 999px; padding: 5px 16px; font-size: 0.9rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .m-train { background: var(--green-pill); }
+    .m-q1 { background: var(--red-pill); }
+    .m-q2 { background: var(--amber-pill); }
+
+    .stage { flex: 1; width: 100%; height: calc(100dvh - var(--bar-h)); min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .view { display: none; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+    .view.active { display: flex; flex-direction: column; }
+
+    #view-home.view.active { background: #fff; position: relative; }
+    #view-train.view.active { background: #071329; }
+
+    .board-area { position: relative; width: 98%; height: 98%; margin: auto; background: #fff; border-radius: 10px; overflow: hidden; }
+    .board-area img { width: 100%; height: 100%; object-fit: fill; display: block; user-select: none; }
+
+    .hotspot { position: absolute; border: 2px solid transparent; border-radius: 18px; background: transparent; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+    .hotspot:hover { background: rgba(2, 132, 199, 0.24); border-color: #0284c7; }
+    .hotspot.ok-flash { background: rgba(34, 197, 94, 0.36) !important; border-color: #22c55e !important; }
+    .hotspot.err-flash { background: rgba(239, 68, 68, 0.36) !important; border-color: #ef4444 !important; }
+
+    .toast { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(9, 13, 22, 0.92); color: var(--gold); border: 2px solid #38bdf8; border-radius: 999px; padding: 6px 18px; font-size: 0.95rem; font-weight: 800; display: none; gap: 10px; align-items: center; z-index: 25; white-space: nowrap; }
+    .toast.show { display: flex; }
+    #toastText { direction: ltr; unicode-bidi: isolate; }
+
+    .sub-bar { background: #0b1c3a; border-bottom: 2px solid var(--gold); padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+    .exit-pill { background: var(--red-pill); color: #fff; border: 2px solid #fca5a5; border-radius: 999px; padding: 4px 14px; font-size: 0.88rem; font-weight: 800; cursor: pointer; }
+    .audio-pill { background: var(--blue-pill); color: #fff; border: 2px solid #bae6fd; border-radius: 999px; padding: 4px 16px; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+    .score-pill { background: #0f172a; color: var(--gold); border: 2px solid var(--gold); border-radius: 999px; padding: 4px 14px; font-size: 0.9rem; font-weight: 800; }
+    .badge-gold { color: var(--gold); font-weight: 900; font-size: 0.98rem; }
+    .msg-line { text-align: center; min-height: 24px; font-size: 1.02rem; font-weight: 900; flex-shrink: 0; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+
+    .quiz-wrap { flex: 1; height: 100%; padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 0; overflow: hidden; background: radial-gradient(circle at top, #12284e, var(--bg-dark)); }
+    .choices-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 900px; width: 100%; margin: auto; }
+    .choice-btn { padding: 20px 18px; border-radius: 16px; border: 3px solid var(--gold); background: var(--blue-pill); color: #fff; font-size: clamp(1.3rem, 2.4vw, 1.75rem); font-weight: 900; direction: ltr; unicode-bidi: isolate; letter-spacing: 0.02em; cursor: pointer; }
+
+    .pic-grid-2 { flex: 1; width: 98%; height: 100%; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; overflow: hidden; }
+    .pic-card { width: 100%; height: 100%; min-height: 0; background: #fff; border: 4px solid #38bdf8; border-radius: 16px; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 10px; }
+    .pic-card:hover { border-color: var(--gold); }
+    .pic-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .overlay.open { display: flex; }
+    .card-box { width: 100%; max-width: 470px; background: linear-gradient(180deg, #dc2626, #991b1b); border: 3px solid var(--gold); border-radius: 20px; padding: 26px 22px; text-align: center; }
+    .card-box h2 { margin-bottom: 10px; font-size: 1.45rem; }
+    .card-box p { margin-bottom: 20px; color: #fef9c3; font-size: 1.05rem; font-weight: 700; line-height: 1.65; }
+    .gold-btn { background: linear-gradient(180deg, #fde047, #eab308); color: #0f172a; border: 2px solid #0f172a; border-radius: 999px; padding: 10px 26px; font-size: 1rem; font-weight: 900; cursor: pointer; }
+    .row-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .dark-btn { background: #0f172a; color: #fff; border: 2px solid var(--gold); border-radius: 999px; padding: 10px 22px; font-size: 1rem; font-weight: 800; cursor: pointer; }
+
+    @media (max-width: 720px) {
+      :root { --bar-h: 96px; }
+      .top-bar { flex-wrap: wrap; justify-content: center; height: auto; min-height: var(--bar-h); }
+      .choices-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="timerExpiryOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center;">
+    <div style="background:linear-gradient(135deg, #e74c3c, #c0392b); padding:36px 28px; border-radius:20px; text-align:center; color:#fff; max-width:450px; width:90%; border:4px solid #fff;">
+      <h2 style="font-size:28px; margin-bottom:14px;">رسالة تنبيه</h2>
+      <p style="font-size:20px; margin-bottom:24px; font-weight:bold;">تم تعطيل البرنامج</p>
+      <button id="timerExpiryOkBtn" type="button" style="background:#2ecc71; color:#fff; border:2px solid #fff; padding:10px 30px; font-size:18px; font-weight:bold; border-radius:10px; cursor:pointer;">موافق</button>
+    </div>
+  </div>
+
+  <div id="appRoot" class="stage">
+    <header class="top-bar">
+      <button type="button" class="brand-btn" tabindex="-1">تصميم الأستاذ علي عسيري</button>
+      <button id="homeTitleBtn" type="button" class="title-pill">What’s This? What’s That?</button>
+      <div class="mode-btns">
+        <button type="button" class="mode-pill m-train" data-mode="train">🎯 تدريب</button>
+        <button type="button" class="mode-pill m-q1" data-mode="quiz1">📝 اختبار1</button>
+        <button type="button" class="mode-pill m-q2" data-mode="quiz2">📝 اختبار2</button>
+      </div>
+    </header>
+
+    <section id="view-home" class="view active">
+      <div id="homeBoard" class="board-area">
+        <img src="What’s This  What’s That.png" alt="What's This What's That" />
+        <div id="toast" class="toast">
+          <span id="toastText"></span>
+          <button id="replayToastBtn" type="button" class="gold-btn" style="padding:4px 12px; font-size:0.82rem;">إعادة</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-train" class="view">
+      <div class="sub-bar">
+        <button type="button" class="exit-pill">✕ خروج</button>
+        <span class="badge-gold">🎯 استمع واضغط على فقاعة الكلام الصحيحة</span>
+        <span id="trainProgress" class="score-pill">1 / 4</span>
+        <button id="trainRepeatBtn" type="button" class="audio-pill">🔊 إعادة الصوت</button>
+      </div>
+      <div id="trainBoard" class="board-area">
+        <img src="What’s This  What’s That.png" alt="Training Board" />
+      </div>
+    </section>
+
+    <section id="view-quiz1" class="view">
+      <div class="quiz-wrap">
+        <div class="sub-bar" style="border-radius:14px;">
+          <button type="button" class="exit-pill">✕ خروج</button>
+          <button id="q1PlayBtn" type="button" class="audio-pill">🔊 إعادة الصوت</button>
+          <span id="q1Step" class="badge-gold">السؤال 1 من 4</span>
+          <span id="q1Score" class="score-pill">الدرجة: 0</span>
+        </div>
+        <div id="q1Choices" class="choices-2"></div>
+        <div id="q1Msg" class="msg-line"></div>
+      </div>
+    </section>
+
+    <section id="view-quiz2" class="view">
+      <div class="quiz-wrap">
+        <div class="sub-bar" style="border-radius:14px;">
+          <button type="button" class="exit-pill">✕ خروج</button>
+          <button id="q2PlayBtn" type="button" class="audio-pill">🔊 إعادة الصوت</button>
+          <span id="q2Step" class="badge-gold">السؤال 1 من 4</span>
+          <span id="q2Score" class="score-pill">الدرجة: 0</span>
+        </div>
+        <div id="q2Grid" class="pic-grid-2"></div>
+        <div id="q2Msg" class="msg-line"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="trainDoneOverlay" class="overlay">
+    <div class="card-box" style="background:linear-gradient(135deg,#0284c7,#16a34a,#eab308);">
+      <h2>أحسنت يا بطل 🌟</h2>
+      <p>لقد انهيت مرحلة التدريب</p>
+      <button id="trainDoneOkBtn" type="button" class="gold-btn">موافق</button>
+    </div>
+  </div>
+
+  <div id="introOverlay" class="overlay">
+    <div class="card-box">
+      <h2 id="introTitle">اختبار</h2>
+      <p id="introDesc">هل أنت مستعد للبدء؟</p>
+      <div id="startRow"><button id="startBtn" type="button" class="gold-btn">لنبدأ 🚀</button></div>
+      <div id="endRow" class="row-btns" style="display:none;">
+        <button id="retryBtn" type="button" class="gold-btn">🔄 إعادة الاختبار</button>
+        <button id="exitEndBtn" type="button" class="dark-btn">✕ خروج</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmOverlay" class="overlay">
+    <div class="card-box" style="background:#0284c7;">
+      <h2>⚠️ خروج من الاختبار</h2>
+      <div class="row-btns">
+        <button id="confirmYesBtn" type="button" class="gold-btn">موافق</button>
+        <button id="confirmNoBtn" type="button" class="dark-btn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TIMER_EXPIRY_MS = new Date(2026, 11, 31, 0, 0, 0).getTime();
+
+    const ITEMS = [
+      { id: 1, label: "What's this?", audio: "whatisthis.mp3", img: "whatisthis.png", box: { top: 25.5, left: 10, width: 19, height: 10 } },
+      { id: 2, label: "It's a pencil.", audio: "itsapencil.mp3", img: "itsapencil.png", box: { top: 34, left: 31, width: 20, height: 10 } },
+      { id: 3, label: "What's that?", audio: "whatisthat.mp3", img: "whatisthat.png", box: { top: 25.5, left: 54.5, width: 20, height: 10 } },
+      { id: 4, label: "It's a notebook.", audio: "itsanotebook.mp3", img: "itsanotebook.png", box: { top: 34, left: 72.5, width: 22, height: 10 } }
+    ];
+
+    const SOUNDS = { alert: "alert.mp3", clap: "clapping.mp3", good: "good.mp3" };
+    let audio = null, pendingMode = null, pendingExit = null;
+    let trainQueue = [], trainTarget = null, trainLocked = false;
+    let qDeck = [], qIdx = 0, qScore = 0, lastItem = null;
+
+    function stopAudio() { if (audio) { audio.pause(); audio.currentTime = 0; } }
+    function playAudio(src) { stopAudio(); if (!src) return; audio = new Audio(src); audio.play().catch(() => {}); }
+    function playFx(src) { if (!src) return; const fx = new Audio(src); fx.play().catch(() => {}); }
+    function reloadApp() { stopAudio(); window.location.reload(); }
+    function showView(id) { document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${id}`)); }
+
+    function shuffle(arr) {
+      const list = [...arr];
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function checkExpiry() {
+      if (Date.now() >= TIMER_EXPIRY_MS) {
+        stopAudio();
+        const ov = document.getElementById("timerExpiryOverlay");
+        ov.style.display = "flex";
+        document.body.style.pointerEvents = "none";
+        ov.style.pointerEvents = "auto";
+      }
+    }
+
+    function buildSpots(areaId, isTrain) {
+      const area = document.getElementById(areaId);
+      area.querySelectorAll(".hotspot").forEach(n => n.remove());
+      ITEMS.forEach(item => {
+        const spot = document.createElement("button");
+        spot.type = "button";
+        spot.className = "hotspot";
+        spot.style.cssText = `top:${item.box.top}%;left:${item.box.left}%;width:${item.box.width}%;height:${item.box.height}%;`;
+        spot.onclick = () => {
+          if (!isTrain) {
+            lastItem = item;
+            document.getElementById("toastText").textContent = item.label;
+            document.getElementById("toast").classList.add("show");
+            playAudio(item.audio);
+            return;
+          }
+          if (trainLocked || !trainTarget) return;
+          if (item.id === trainTarget.id) {
+            trainLocked = true;
+            spot.classList.add("ok-flash");
+            if (!trainQueue.length) {
+              playFx(SOUNDS.clap);
+              setTimeout(() => { spot.classList.remove("ok-flash"); document.getElementById("trainDoneOverlay").classList.add("open"); }, 700);
+            } else {
+              playFx(SOUNDS.good);
+              setTimeout(() => { spot.classList.remove("ok-flash"); nextTrain(); }, 1100);
+            }
+          } else {
+            spot.classList.add("err-flash");
+            playFx(SOUNDS.alert);
+            setTimeout(() => { spot.classList.remove("err-flash"); playAudio(trainTarget.audio); }, 500);
+          }
+        };
+        area.appendChild(spot);
+      });
+    }
+
+    function startTrain() { trainQueue = shuffle(ITEMS); nextTrain(); }
+    function nextTrain() {
+      trainLocked = false;
+      trainTarget = trainQueue.shift();
+      document.getElementById("trainProgress").textContent = `${ITEMS.length - trainQueue.length} / ${ITEMS.length}`;
+      playAudio(trainTarget.audio);
+    }
+
+    function openIntro(mode) {
+      pendingMode = mode;
+      document.getElementById("introTitle").textContent = mode === "quiz1" ? "اختبار 1 (الاستماع والاختيار)" : "اختبار 2 (استماع ومطابقة)";
+      document.getElementById("introDesc").textContent = "هل أنت مستعد للبدء؟";
+      document.getElementById("startRow").style.display = "block";
+      document.getElementById("endRow").style.display = "none";
+      document.getElementById("introOverlay").classList.add("open");
+    }
+
+    function showResult(mode) {
+      pendingMode = mode;
+      const pct = (qScore / ITEMS.length) * 100;
+      let msg = "";
+      if (qScore === ITEMS.length) { playFx(SOUNDS.clap); msg = `أحسنت يا بطل! درجة كاملة (${qScore}/${ITEMS.length}).`; }
+      else if (pct >= 75) msg = `مستواك جيد جيدا — درجتك ${qScore}/${ITEMS.length}.`;
+      else if (pct >= 60) msg = `مستواك جيد — درجتك ${qScore}/${ITEMS.length}.`;
+      else if (pct >= 50) msg = `لقد نجحت بدرجه متدنيه — درجتك ${qScore}/${ITEMS.length}.`;
+      else msg = `حاول ان تتدرب جيدا — درجتك ${qScore}/${ITEMS.length}.`;
+      document.getElementById("introTitle").textContent = "النتيجة 🏆";
+      document.getElementById("introDesc").textContent = msg;
+      document.getElementById("startRow").style.display = "none";
+      document.getElementById("endRow").style.display = "flex";
+      document.getElementById("introOverlay").classList.add("open");
+    }
+
+    function runQuiz(mode) {
+      qDeck = shuffle(ITEMS);
+      qIdx = 0;
+      qScore = 0;
+      document.getElementById("introOverlay").classList.remove("open");
+      showView(mode);
+      mode === "quiz1" ? renderQ1() : renderQ2();
+    }
+
+    function renderQuiz(mode) {
+      if (qIdx >= qDeck.length) return showResult(mode);
+      const isQ1 = mode === "quiz1";
+      const item = qDeck[qIdx];
+      document.getElementById(isQ1 ? "q1Step" : "q2Step").textContent = `السؤال ${qIdx + 1} من ${qDeck.length}`;
+      document.getElementById(isQ1 ? "q1Score" : "q2Score").textContent = `الدرجة: ${qScore}`;
+      const msgEl = document.getElementById(isQ1 ? "q1Msg" : "q2Msg");
+      msgEl.textContent = "";
+
+      const container = document.getElementById(isQ1 ? "q1Choices" : "q2Grid");
+      container.innerHTML = "";
+
+      shuffle(ITEMS).forEach(opt => {
+        const el = document.createElement("button");
+        el.type = "button";
+        if (isQ1) {
+          el.className = "choice-btn";
+          el.dir = "ltr";
+          el.textContent = opt.label;
+        } else {
+          el.className = "pic-card";
+          el.innerHTML = `<img src="${opt.img}" alt="${opt.label}" />`;
+        }
+        el.onclick = () => {
+          if (opt.id === item.id) {
+            qScore++;
+            msgEl.className = "msg-line ok";
+            msgEl.textContent = "Good! إجابة صحيحة";
+            playFx(SOUNDS.good);
+          } else {
+            msgEl.className = "msg-line err";
+            msgEl.innerHTML = `الصحيح: <span dir="ltr">${item.label}</span>`;
+            playFx(SOUNDS.alert);
+          }
+          qIdx++;
+          setTimeout(() => renderQuiz(mode), 1100);
+        };
+        container.appendChild(el);
+      });
+      playAudio(item.audio);
+    }
+
+    const renderQ1 = () => renderQuiz("quiz1");
+    const renderQ2 = () => renderQuiz("quiz2");
+
+    function askExit(fn) { pendingExit = fn; document.getElementById("confirmOverlay").classList.add("open"); }
+
+    document.getElementById("timerExpiryOkBtn").onclick = () => {
+      window.close();
+      document.body.innerHTML = "<h1 style='color:#fff;background:#071329;height:100vh;display:flex;align-items:center;justify-content:center;'>تم إغلاق البرنامج نهائياً.</h1>";
+    };
+    document.getElementById("trainDoneOkBtn").onclick = reloadApp;
+    document.getElementById("trainRepeatBtn").onclick = () => trainTarget && playAudio(trainTarget.audio);
+    document.getElementById("replayToastBtn").onclick = () => lastItem && playAudio(lastItem.audio);
+    document.getElementById("startBtn").onclick = () => runQuiz(pendingMode);
+    document.getElementById("retryBtn").onclick = () => runQuiz(pendingMode);
+    document.getElementById("exitEndBtn").onclick = reloadApp;
+    document.getElementById("q1PlayBtn").onclick = () => qDeck[qIdx] && playAudio(qDeck[qIdx].audio);
+    document.getElementById("q2PlayBtn").onclick = () => qDeck[qIdx] && playAudio(qDeck[qIdx].audio);
+    document.getElementById("confirmYesBtn").onclick = () => { document.getElementById("confirmOverlay").classList.remove("open"); pendingExit && pendingExit(); };
+    document.getElementById("confirmNoBtn").onclick = () => document.getElementById("confirmOverlay").classList.remove("open");
+    document.querySelectorAll(".exit-pill").forEach(b => b.onclick = () => askExit(reloadApp));
+    document.getElementById("homeTitleBtn").onclick = () => document.querySelector(".view.active").id === "view-home" ? showView("home") : askExit(reloadApp);
+    document.querySelectorAll(".mode-pill").forEach(b => b.onclick = () => {
+      const m = b.dataset.mode, cur = document.querySelector(".view.active").id;
+      const go = () => m === "train" ? (showView("train"), startTrain()) : openIntro(m);
+      cur === "view-home" ? go() : askExit(go);
+    });
+
+    buildSpots("homeBoard", false);
+    buildSpots("trainBoard", true);
+    window.addEventListener("DOMContentLoaded", checkExpiry);
+  </script>
+</body>
+</html>
